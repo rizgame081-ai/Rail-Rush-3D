@@ -265,7 +265,7 @@ func _reset_world():
 			item.queue_free()
 	spawned_items.clear()
 	for index in range(track_segments.size()):
-		track_segments[index].position.z = -SEGMENT_LENGTH * (float(index) + 0.5)
+		track_segments[index].position.z = SEGMENT_LENGTH * (0.5 - float(index))
 	farthest_track_z = -SEGMENT_LENGTH * SEGMENT_COUNT
 	next_spawn_z = -25.0
 	score = 0
