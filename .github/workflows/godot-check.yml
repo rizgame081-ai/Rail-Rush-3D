@@ -1,0 +1,20 @@
+name: Godot project check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Import and validate project
+        run: godot --headless --path . --editor --quit
+      - name: Run main scene briefly
+        run: godot --headless --path . --quit-after 5
