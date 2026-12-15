@@ -36,11 +36,14 @@ func _ready():
 	_build_interface()
 	_show_overlay("RAIL RUSH 3D", "Swipe left or right to change lanes. Swipe up to jump. Avoid the obstacles and collect gold coins.", "PLAY")
 
-func _process(_delta):
+func _process(delta):
 	if player == null:
 		return
 	_recycle_track()
 	_cleanup_spawned_items()
+	for item in spawned_items:
+		if is_instance_valid(item) and item.name == "GoldCoin":
+			item.rotation.y += delta * 2.5
 	if game_running:
 		_spawn_ahead()
 		score = int(maxf(0.0, -player.position.z) * 2.0)
