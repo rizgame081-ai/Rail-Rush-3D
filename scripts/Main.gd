@@ -395,7 +395,8 @@ func _save_best_score():
 func _build_environment():
 	var sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-45.0, -30.0, 0.0)
-	sun.light_energy = 1.2
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
 	add_child(sun)
 	var world = WorldEnvironment.new()
 	var environment = Environment.new()
@@ -403,6 +404,13 @@ func _build_environment():
 	environment.background_color = Color(0.35, 0.65, 0.95)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.8, 0.85, 1.0)
-	environment.ambient_light_energy = 0.7
+	environment.ambient_light_energy = 0.8
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.55
+	environment.glow_strength = 0.8
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.48, 0.62, 0.82)
+	environment.fog_density = 0.006
 	world.environment = environment
 	add_child(world)
