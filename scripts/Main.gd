@@ -75,7 +75,7 @@ func _create_track_segment() -> Node3D:
 			var sleeper_mesh = BoxMesh.new()
 			sleeper_mesh.size = Vector3(1.55, 0.10, 0.32)
 			sleeper.mesh = sleeper_mesh
-			sleeper.position = Vector3(lane_x, 0.035, -float(sleeper_index) * 2.5)
+			sleeper.position = Vector3(lane_x, 0.035, SEGMENT_LENGTH * 0.5 - 2.5 - float(sleeper_index) * 2.5)
 			sleeper.material_override = sleeper_material
 			segment.add_child(sleeper)
 
