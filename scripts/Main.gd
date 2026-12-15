@@ -276,6 +276,7 @@ func _build_interface():
 	add_child(layer)
 	var ui = Control.new()
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var screen_size = get_viewport().get_visible_rect().size
 	layer.add_child(ui)
 
 	score_label = Label.new()
@@ -286,8 +287,8 @@ func _build_interface():
 	ui.add_child(score_label)
 
 	coin_label = Label.new()
-	coin_label.position = Vector2(450.0, 22.0)
-	coin_label.size = Vector2(160.0, 55.0)
+	coin_label.position = Vector2(screen_size.x - 245.0, 22.0)
+	coin_label.size = Vector2(220.0, 55.0)
 	coin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	coin_label.add_theme_font_size_override("font_size", 28)
 	coin_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.12))
@@ -295,7 +296,7 @@ func _build_interface():
 
 	pause_button = Button.new()
 	pause_button.text = "PAUSE"
-	pause_button.position = Vector2(285.0, 25.0)
+	pause_button.position = Vector2((screen_size.x - 140.0) * 0.5, 25.0)
 	pause_button.size = Vector2(140.0, 54.0)
 	pause_button.add_theme_font_size_override("font_size", 22)
 	pause_button.pressed.connect(_pause_game)
@@ -308,19 +309,22 @@ func _build_interface():
 	var shade = ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.025, 0.04, 0.09, 0.88)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(shade)
 
 	overlay_title = Label.new()
-	overlay_title.position = Vector2(30.0, 350.0)
-	overlay_title.size = Vector2(660.0, 90.0)
+	overlay_title.position = Vector2(30.0, screen_size.y * 0.28)
+	overlay_title.size = Vector2(screen_size.x - 60.0, 90.0)
+	overlay_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	overlay_title.add_theme_font_size_override("font_size", 48)
 	overlay_title.add_theme_color_override("font_color", Color(1.0, 0.78, 0.16))
 	overlay.add_child(overlay_title)
 
 	overlay_message = Label.new()
-	overlay_message.position = Vector2(65.0, 455.0)
-	overlay_message.size = Vector2(590.0, 190.0)
+	overlay_message.position = Vector2(45.0, screen_size.y * 0.39)
+	overlay_message.size = Vector2(screen_size.x - 90.0, 190.0)
+	overlay_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	overlay_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	overlay_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -329,7 +333,7 @@ func _build_interface():
 	overlay.add_child(overlay_message)
 
 	overlay_button = Button.new()
-	overlay_button.position = Vector2(185.0, 700.0)
+	overlay_button.position = Vector2((screen_size.x - 350.0) * 0.5, screen_size.y * 0.62)
 	overlay_button.size = Vector2(350.0, 90.0)
 	overlay_button.add_theme_font_size_override("font_size", 30)
 	overlay_button.pressed.connect(_on_overlay_button_pressed)
