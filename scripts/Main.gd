@@ -43,6 +43,7 @@ func _process(_delta):
 	if game_running:
 		_spawn_ahead()
 		score = int(maxf(0.0, -player.position.z) * 2.0)
+		player.set_run_speed(10.0 + minf(float(score) / 1200.0, 10.0))
 		_update_hud()
 
 func _build_track():
@@ -98,7 +99,35 @@ func _create_track_segment() -> Node3D:
 			sleeper.position = Vector3(lane_x, 0.035, SEGMENT_LENGTH * 0.5 - 2.5 - float(sleeper_index) * 2.5)
 			sleeper.material_override = sleeper_material
 			segment.add_child(sleeper)
+	for scenery_z in [-20.0, 0.0, 20.0]:
+		_add_tree(segment, -6.0, scenery_z)
+		_add_tree(segment, 6.0, scenery_z)
 	return segment
+
+func _add_tree(parent: Node3D, x_position: float, z_position: float):
+	var trunk = MeshInstance3D.new()
+	var trunk_mesh = CylinderMesh.new()
+	trunk_mesh.top_radius = 0.16
+	trunk_mesh.bottom_radius = 0.24
+	trunk_mesh.height = 1.6
+	trunk.mesh = trunk_mesh
+	trunk.position = Vector3(x_position, 0.8, z_position)
+	var trunk_material = StandardMaterial3D.new()
+	trunk_material.albedo_color = Color(0.30, 0.17, 0.09)
+	trunk.material_override = trunk_material
+	parent.add_child(trunk)
+
+	var leaves = MeshInstance3D.new()
+	var leaves_mesh = SphereMesh.new()
+	leaves_mesh.radius = 0.95
+	leaves_mesh.height = 1.9
+	leaves.mesh = leaves_mesh
+	leaves.position = Vector3(x_position, 2.0, z_position)
+	var leaves_material = StandardMaterial3D.new()
+	leaves_material.albedo_color = Color(0.08, 0.38, 0.18)
+	leaves_material.roughness = 1.0
+	leaves.material_override = leaves_material
+	parent.add_child(leaves)
 
 func _recycle_track():
 	for segment in track_segments:
