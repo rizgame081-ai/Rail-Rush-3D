@@ -5,7 +5,7 @@ signal crashed
 const RUN_SPEED = 10.0
 const LANE_DISTANCE = 2.5
 const LANE_CHANGE_SPEED = 12.0
-const JUMP_FORCE = 8.0
+const JUMP_FORCE = 9.0
 const GRAVITY = 22.0
 
 var lane = 1
