@@ -66,7 +66,7 @@ func _build_player():
 	shape.radius = 0.38
 	shape.height = 1.9
 	collision.shape = shape
-	collision.position.y = 1.0
+	collision.position.y = 0.95
 	add_child(collision)
 
 	var blue = StandardMaterial3D.new()
