@@ -57,11 +57,6 @@ func _physics_process(delta):
 		crash_sent = true
 		crashed.emit()
 		set_running(false)
-	if get_slide_collision_count() > 0:
-		for index in range(get_slide_collision_count()):
-			var hit = get_slide_collision(index)
-			if hit.get_collider() is StaticBody3D:
-				continue
 
 func _process(delta):
 	if not running:
