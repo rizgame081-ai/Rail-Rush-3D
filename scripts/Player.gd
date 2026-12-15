@@ -24,6 +24,14 @@ func _ready():
 	_build_player()
 	_build_camera()
 
+func reset_runner():
+	lane = 1
+	target_x = 0.0
+	velocity = Vector3.ZERO
+	position = Vector3.ZERO
+	run_time = 0.0
+	crash_sent = false
+
 func set_running(value: bool):
 	running = value
 	if not running:
