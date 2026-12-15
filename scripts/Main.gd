@@ -20,6 +20,16 @@ func _build_track():
 	ground.material_override = ground_material
 	add_child(ground)
 
+	# Invisible physical floor: the visible ground mesh alone has no collision.
+	var track_floor = StaticBody3D.new()
+	var floor_collision = CollisionShape3D.new()
+	var floor_shape = BoxShape3D.new()
+	floor_shape.size = Vector3(9.0, 0.2, 120.0)
+	floor_collision.shape = floor_shape
+	track_floor.position = Vector3(0.0, -0.08, -45.0)
+	track_floor.add_child(floor_collision)
+	add_child(track_floor)
+
 	for lane_index in range(3):
 		var lane_x = (lane_index - 1) * 2.5
 		for side in [-1, 1]:
