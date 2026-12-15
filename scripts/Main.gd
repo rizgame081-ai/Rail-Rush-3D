@@ -1,58 +1,93 @@
 extends Node3D
 
 const PLAYER_SCENE = preload("res://scenes/Player.tscn")
+const TRACK_WIDTH = 9.0
+const SEGMENT_LENGTH = 60.0
+const SEGMENT_COUNT = 6
+
+var player: CharacterBody3D
+var track_segments: Array[Node3D] = []
+var farthest_track_z = 0.0
 
 func _ready():
-	_build_track()
 	_build_environment()
-	var player = PLAYER_SCENE.instantiate()
+	_build_track()
+	player = PLAYER_SCENE.instantiate()
 	player.position = Vector3(0.0, 0.0, 0.0)
 	add_child(player)
 
+func _process(_delta):
+	_recycle_track()
+
 func _build_track():
+	track_segments.clear()
+	for index in range(SEGMENT_COUNT):
+		var segment = _create_track_segment()
+		segment.position.z = -SEGMENT_LENGTH * (float(index) + 0.5)
+		add_child(segment)
+		track_segments.append(segment)
+	farthest_track_z = -SEGMENT_LENGTH * SEGMENT_COUNT
+
+func _create_track_segment() -> Node3D:
+	var segment = Node3D.new()
+
+	# One continuous running surface keeps all three lanes connected.
 	var ground = MeshInstance3D.new()
 	var ground_mesh = BoxMesh.new()
-	ground_mesh.size = Vector3(9.0, 0.5, 120.0)
+	ground_mesh.size = Vector3(TRACK_WIDTH, 0.5, SEGMENT_LENGTH)
 	ground.mesh = ground_mesh
-	ground.position = Vector3(0.0, -0.5, -45.0)
+	ground.position.y = -0.25
 	var ground_material = StandardMaterial3D.new()
 	ground_material.albedo_color = Color(0.18, 0.20, 0.23)
+	ground_material.roughness = 0.9
 	ground.material_override = ground_material
-	add_child(ground)
+	segment.add_child(ground)
 
-	# Invisible physical floor: the visible ground mesh alone has no collision.
-	var track_floor = StaticBody3D.new()
+	var floor_body = StaticBody3D.new()
 	var floor_collision = CollisionShape3D.new()
 	var floor_shape = BoxShape3D.new()
-	floor_shape.size = Vector3(9.0, 0.2, 120.0)
+	floor_shape.size = Vector3(TRACK_WIDTH, 0.2, SEGMENT_LENGTH)
 	floor_collision.shape = floor_shape
-	track_floor.position = Vector3(0.0, -0.08, -45.0)
-	track_floor.add_child(floor_collision)
-	add_child(track_floor)
+	floor_collision.position.y = -0.1
+	floor_body.add_child(floor_collision)
+	segment.add_child(floor_body)
+
+	# Three clearly marked lanes. Rails and sleepers are decorative;
+	# the continuous floor beneath them is the actual running surface.
+	var rail_material = StandardMaterial3D.new()
+	rail_material.albedo_color = Color(0.72, 0.76, 0.82)
+	var sleeper_material = StandardMaterial3D.new()
+	sleeper_material.albedo_color = Color(0.38, 0.22, 0.12)
 
 	for lane_index in range(3):
 		var lane_x = (lane_index - 1) * 2.5
 		for side in [-1, 1]:
 			var rail = MeshInstance3D.new()
 			var rail_mesh = BoxMesh.new()
-			rail_mesh.size = Vector3(0.16, 0.16, 120.0)
+			rail_mesh.size = Vector3(0.12, 0.12, SEGMENT_LENGTH)
 			rail.mesh = rail_mesh
-			rail.position = Vector3(lane_x + side * 0.55, 0.05, -45.0)
-			var rail_material = StandardMaterial3D.new()
-			rail_material.albedo_color = Color(0.75, 0.78, 0.82)
+			rail.position = Vector3(lane_x + side * 0.55, 0.08, 0.0)
 			rail.material_override = rail_material
-			add_child(rail)
+			segment.add_child(rail)
 
-		for sleeper_index in range(48):
+		for sleeper_index in range(24):
 			var sleeper = MeshInstance3D.new()
 			var sleeper_mesh = BoxMesh.new()
-			sleeper_mesh.size = Vector3(1.5, 0.12, 0.35)
+			sleeper_mesh.size = Vector3(1.55, 0.10, 0.32)
 			sleeper.mesh = sleeper_mesh
-			sleeper.position = Vector3(lane_x, -0.05, -sleeper_index * 2.5)
-			var sleeper_material = StandardMaterial3D.new()
-			sleeper_material.albedo_color = Color(0.38, 0.22, 0.12)
+			sleeper.position = Vector3(lane_x, 0.035, -float(sleeper_index) * 2.5)
 			sleeper.material_override = sleeper_material
-			add_child(sleeper)
+			segment.add_child(sleeper)
+
+	return segment
+
+func _recycle_track():
+	if player == null:
+		return
+	for segment in track_segments:
+		if player.global_position.z < segment.global_position.z - SEGMENT_LENGTH * 0.5 - 5.0:
+			segment.position.z = farthest_track_z - SEGMENT_LENGTH * 0.5
+			farthest_track_z -= SEGMENT_LENGTH
 
 func _build_environment():
 	var sun = DirectionalLight3D.new()
