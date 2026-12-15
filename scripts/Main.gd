@@ -1,12 +1,17 @@
 extends Node3D
 
 const PLAYER_SCENE = preload("res://scenes/Player.tscn")
+const BEAST_SCRIPT = preload("res://scripts/Beast.gd")
+const SOUND_SCRIPT = preload("res://scripts/SoundManager.gd")
 const TRACK_WIDTH = 13.0
 const SEGMENT_LENGTH = 60.0
 const SEGMENT_COUNT = 6
 const LANE_DISTANCE = 2.5
 
 var player: CharacterBody3D
+var beast: Node3D
+var sound_manager: Node
+var beast_chase_distance = 5.5
 var track_segments: Array[Node3D] = []
 var spawned_items: Array[Area3D] = []
 var farthest_track_z = 0.0
@@ -32,6 +37,15 @@ func _ready():
 	player.position = Vector3(0.0, 0.0, 0.0)
 	add_child(player)
 	player.crashed.connect(_on_player_crashed)
+	player.jumped.connect(_on_player_jumped)
+	beast = Node3D.new()
+	beast.set_script(BEAST_SCRIPT)
+	beast.scale = Vector3(1.15, 1.15, 1.15)
+	beast.position = Vector3(0.0, 0.0, player.position.z + beast_chase_distance)
+	add_child(beast)
+	sound_manager = Node.new()
+	sound_manager.set_script(SOUND_SCRIPT)
+	add_child(sound_manager)
 	player.set_running(false)
 	_build_interface()
 	_show_overlay("RAIL RUSH 3D", "Swipe left or right to change lanes. Swipe up to jump. Avoid the obstacles and collect gold coins.", "PLAY")
@@ -46,6 +60,9 @@ func _process(delta):
 			item.rotation.y += delta * 2.5
 	if game_running:
 		_spawn_ahead()
+		beast.position.x = lerpf(beast.position.x, player.position.x * 0.72, delta * 3.0)
+		beast.position.y = sin(Time.get_ticks_msec() * 0.006) * 0.045
+		beast.position.z = player.position.z + beast_chase_distance
 		score = int(maxf(0.0, -player.position.z) * 2.0)
 		player.set_run_speed(10.0 + minf(float(score) / 1200.0, 10.0))
 		_update_hud()
@@ -214,9 +231,15 @@ func _on_obstacle_body_entered(body: Node3D):
 func _on_coin_body_entered(body: Node3D, coin: Area3D):
 	if body == player and game_running and is_instance_valid(coin):
 		coins += 1
+		if sound_manager:
+			sound_manager.call("play_coin")
 		spawned_items.erase(coin)
 		coin.queue_free()
 		_update_hud()
+
+func _on_player_jumped():
+	if sound_manager and game_running:
+		sound_manager.call("play_jump")
 
 func _on_player_crashed():
 	if game_running:
@@ -224,6 +247,8 @@ func _on_player_crashed():
 
 func _end_game():
 	game_running = false
+	if sound_manager:
+		sound_manager.call("play_crash")
 	player.set_running(false)
 	if score > best_score:
 		best_score = score
@@ -273,6 +298,9 @@ func _reset_world():
 	next_spawn_z = -25.0
 	score = 0
 	coins = 0
+	beast_chase_distance = 5.5
+	if beast:
+		beast.position = Vector3(0.0, 0.0, player.position.z + beast_chase_distance)
 
 func _build_interface():
 	var layer = CanvasLayer.new()
