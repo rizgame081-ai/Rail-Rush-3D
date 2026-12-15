@@ -12,6 +12,9 @@ var player: CharacterBody3D
 var beast: Node3D
 var sound_manager: Node
 var beast_chase_distance = 5.5
+var chase_elapsed = 0.0
+var catch_sequence = false
+var catch_elapsed = 0.0
 var track_segments: Array[Node3D] = []
 var spawned_items: Array[Area3D] = []
 var farthest_track_z = 0.0
@@ -60,12 +63,21 @@ func _process(delta):
 			item.rotation.y += delta * 2.5
 	if game_running:
 		_spawn_ahead()
-		beast.position.x = lerpf(beast.position.x, player.position.x * 0.72, delta * 3.0)
-		beast.position.y = sin(Time.get_ticks_msec() * 0.006) * 0.045
-		beast.position.z = player.position.z + beast_chase_distance
+		chase_elapsed += delta
+		if chase_elapsed < 6.0:
+			beast.visible = true
+			beast.position.x = lerpf(beast.position.x, player.position.x * 0.72, delta * 3.0)
+			beast.position.y = sin(Time.get_ticks_msec() * 0.006) * 0.045
+			beast.position.z = player.position.z + beast_chase_distance
+		else:
+			beast.visible = false
 		score = int(maxf(0.0, -player.position.z) * 2.0)
 		player.set_run_speed(10.0 + minf(float(score) / 1200.0, 10.0))
 		_update_hud()
+	elif catch_sequence:
+		catch_elapsed += delta
+		if catch_elapsed >= 1.15:
+			_end_game()
 
 func _build_track():
 	track_segments.clear()
@@ -226,7 +238,7 @@ func _spawn_coin(lane_index: int, z_position: float):
 
 func _on_obstacle_body_entered(body: Node3D):
 	if body == player and game_running:
-		_end_game()
+		_trigger_beast_attack()
 
 func _on_coin_body_entered(body: Node3D, coin: Area3D):
 	if body == player and game_running and is_instance_valid(coin):
@@ -243,10 +255,21 @@ func _on_player_jumped():
 
 func _on_player_crashed():
 	if game_running:
-		_end_game()
+		_trigger_beast_attack()
+
+func _trigger_beast_attack():
+	if not game_running or catch_sequence:
+		return
+	game_running = false
+	catch_sequence = true
+	catch_elapsed = 0.0
+	player.set_running(false)
+	beast.visible = true
+	beast.call("play_attack", player.global_position)
 
 func _end_game():
 	game_running = false
+	catch_sequence = false
 	if sound_manager:
 		sound_manager.call("play_crash")
 	player.set_running(false)
@@ -258,6 +281,9 @@ func _end_game():
 func _start_game():
 	_reset_world()
 	game_running = true
+	chase_elapsed = 0.0
+	catch_sequence = false
+	catch_elapsed = 0.0
 	paused = false
 	player.reset_runner()
 	player.set_running(true)
@@ -299,7 +325,11 @@ func _reset_world():
 	score = 0
 	coins = 0
 	beast_chase_distance = 5.5
+	chase_elapsed = 0.0
+	catch_sequence = false
+	catch_elapsed = 0.0
 	if beast:
+		beast.visible = true
 		beast.position = Vector3(0.0, 0.0, player.position.z + beast_chase_distance)
 
 func _build_interface():
