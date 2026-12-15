@@ -103,3 +103,9 @@ func _build_beast():
 	var tail = _capsule(0.12, 1.35, Vector3(0, 1.25, 0.82), hide_material)
 	tail.rotation.x = -0.9
 	jaw = _capsule(0.25, 0.38, Vector3(0, 1.18, -0.72), hide_material)
+	var glow = OmniLight3D.new()
+	glow.position = Vector3(0, 2.42, -0.82)
+	glow.light_color = Color(1.0, 0.035, 0.015)
+	glow.light_energy = 1.4
+	glow.omni_range = 4.5
+	add_child(glow)
