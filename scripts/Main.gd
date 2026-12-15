@@ -28,7 +28,7 @@ func _ready():
 	_load_best_score()
 	_build_environment()
 	_build_track()
-	player = PLAYER_SCENE.instantiate()
+	player = PLAYER_SCENE.instantiate() as CharacterBody3D
 	player.position = Vector3(0.0, 0.0, 0.0)
 	add_child(player)
 	player.crashed.connect(_on_player_crashed)
@@ -51,10 +51,10 @@ func _build_track():
 	track_segments.clear()
 	for index in range(SEGMENT_COUNT):
 		var segment = _create_track_segment()
-		segment.position.z = -SEGMENT_LENGTH * (float(index) + 0.5)
+		segment.position.z = SEGMENT_LENGTH * (0.5 - float(index))
 		add_child(segment)
 		track_segments.append(segment)
-	farthest_track_z = -SEGMENT_LENGTH * SEGMENT_COUNT
+	farthest_track_z = -SEGMENT_LENGTH * (SEGMENT_COUNT - 1)
 
 func _create_track_segment() -> Node3D:
 	var segment = Node3D.new()
