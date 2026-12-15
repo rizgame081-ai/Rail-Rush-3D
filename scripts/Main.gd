@@ -4,20 +4,46 @@ const PLAYER_SCENE = preload("res://scenes/Player.tscn")
 const TRACK_WIDTH = 9.0
 const SEGMENT_LENGTH = 60.0
 const SEGMENT_COUNT = 6
+const LANE_DISTANCE = 2.5
 
 var player: CharacterBody3D
 var track_segments: Array[Node3D] = []
+var spawned_items: Array[Area3D] = []
 var farthest_track_z = 0.0
+var next_spawn_z = -25.0
+var game_running = false
+var paused = false
+var score = 0
+var coins = 0
+var best_score = 0
+var score_label: Label
+var coin_label: Label
+var overlay: Control
+var overlay_title: Label
+var overlay_message: Label
+var overlay_button: Button
+var pause_button: Button
 
 func _ready():
+	_load_best_score()
 	_build_environment()
 	_build_track()
 	player = PLAYER_SCENE.instantiate()
 	player.position = Vector3(0.0, 0.0, 0.0)
 	add_child(player)
+	player.crashed.connect(_on_player_crashed)
+	player.set_running(false)
+	_build_interface()
+	_show_overlay("RAIL RUSH 3D", "Swipe left or right to change lanes. Swipe up to jump. Avoid the obstacles and collect gold coins.", "PLAY")
 
 func _process(_delta):
+	if player == null:
+		return
 	_recycle_track()
+	if game_running:
+		_spawn_ahead()
+		score = int(maxf(0.0, -player.position.z) * 2.0)
+		_update_hud()
 
 func _build_track():
 	track_segments.clear()
@@ -30,15 +56,13 @@ func _build_track():
 
 func _create_track_segment() -> Node3D:
 	var segment = Node3D.new()
-
-	# One continuous running surface keeps all three lanes connected.
 	var ground = MeshInstance3D.new()
 	var ground_mesh = BoxMesh.new()
 	ground_mesh.size = Vector3(TRACK_WIDTH, 0.5, SEGMENT_LENGTH)
 	ground.mesh = ground_mesh
 	ground.position.y = -0.25
 	var ground_material = StandardMaterial3D.new()
-	ground_material.albedo_color = Color(0.18, 0.20, 0.23)
+	ground_material.albedo_color = Color(0.16, 0.18, 0.22)
 	ground_material.roughness = 0.9
 	ground.material_override = ground_material
 	segment.add_child(ground)
@@ -52,15 +76,12 @@ func _create_track_segment() -> Node3D:
 	floor_body.add_child(floor_collision)
 	segment.add_child(floor_body)
 
-	# Three clearly marked lanes. Rails and sleepers are decorative;
-	# the continuous floor beneath them is the actual running surface.
 	var rail_material = StandardMaterial3D.new()
 	rail_material.albedo_color = Color(0.72, 0.76, 0.82)
 	var sleeper_material = StandardMaterial3D.new()
 	sleeper_material.albedo_color = Color(0.38, 0.22, 0.12)
-
 	for lane_index in range(3):
-		var lane_x = (lane_index - 1) * 2.5
+		var lane_x = (lane_index - 1) * LANE_DISTANCE
 		for side in [-1, 1]:
 			var rail = MeshInstance3D.new()
 			var rail_mesh = BoxMesh.new()
@@ -69,7 +90,6 @@ func _create_track_segment() -> Node3D:
 			rail.position = Vector3(lane_x + side * 0.55, 0.08, 0.0)
 			rail.material_override = rail_material
 			segment.add_child(rail)
-
 		for sleeper_index in range(24):
 			var sleeper = MeshInstance3D.new()
 			var sleeper_mesh = BoxMesh.new()
@@ -78,23 +98,232 @@ func _create_track_segment() -> Node3D:
 			sleeper.position = Vector3(lane_x, 0.035, SEGMENT_LENGTH * 0.5 - 2.5 - float(sleeper_index) * 2.5)
 			sleeper.material_override = sleeper_material
 			segment.add_child(sleeper)
-
 	return segment
 
 func _recycle_track():
-	if player == null:
-		return
 	for segment in track_segments:
-		if player.global_position.z < segment.global_position.z - SEGMENT_LENGTH * 0.5 - 5.0:
+		if player.position.z < segment.position.z - SEGMENT_LENGTH * 0.5 - 5.0:
 			segment.position.z = farthest_track_z - SEGMENT_LENGTH * 0.5
 			farthest_track_z -= SEGMENT_LENGTH
+
+func _spawn_ahead():
+	while next_spawn_z > player.position.z - 110.0:
+		_spawn_row(next_spawn_z)
+		next_spawn_z -= 22.0
+
+func _spawn_row(row_z: float):
+	var obstacle_lane = randi_range(0, 2)
+	_spawn_obstacle(obstacle_lane, row_z)
+	var coin_lane = (obstacle_lane + randi_range(1, 2)) % 3
+	for index in range(5):
+		_spawn_coin(coin_lane, row_z - float(index) * 2.2)
+
+func _spawn_obstacle(lane_index: int, z_position: float):
+	var obstacle = Area3D.new()
+	obstacle.name = "TrackObstacle"
+	obstacle.position = Vector3((lane_index - 1) * LANE_DISTANCE, 0.0, z_position)
+	var collision = CollisionShape3D.new()
+	var shape = BoxShape3D.new()
+	shape.size = Vector3(1.25, 1.45, 1.0)
+	collision.shape = shape
+	collision.position.y = 0.72
+	obstacle.add_child(collision)
+	var mesh_instance = MeshInstance3D.new()
+	var mesh = BoxMesh.new()
+	mesh.size = Vector3(1.25, 1.45, 1.0)
+	mesh_instance.mesh = mesh
+	mesh_instance.position.y = 0.72
+	var material = StandardMaterial3D.new()
+	material.albedo_color = Color(0.85, 0.22, 0.12) if randi_range(0, 1) == 0 else Color(0.95, 0.62, 0.08)
+	material.metallic = 0.15
+	mesh_instance.material_override = material
+	obstacle.add_child(mesh_instance)
+	obstacle.body_entered.connect(_on_obstacle_body_entered)
+	add_child(obstacle)
+	spawned_items.append(obstacle)
+
+func _spawn_coin(lane_index: int, z_position: float):
+	var coin = Area3D.new()
+	coin.name = "GoldCoin"
+	coin.position = Vector3((lane_index - 1) * LANE_DISTANCE, 1.0, z_position)
+	var collision = CollisionShape3D.new()
+	var shape = SphereShape3D.new()
+	shape.radius = 0.42
+	collision.shape = shape
+	coin.add_child(collision)
+	var mesh_instance = MeshInstance3D.new()
+	var mesh = SphereMesh.new()
+	mesh.radius = 0.32
+	mesh.height = 0.64
+	mesh_instance.mesh = mesh
+	var material = StandardMaterial3D.new()
+	material.albedo_color = Color(1.0, 0.72, 0.08)
+	material.metallic = 0.65
+	material.roughness = 0.25
+	mesh_instance.material_override = material
+	coin.add_child(mesh_instance)
+	coin.body_entered.connect(_on_coin_body_entered.bind(coin))
+	add_child(coin)
+	spawned_items.append(coin)
+
+func _on_obstacle_body_entered(body: Node3D):
+	if body == player and game_running:
+		_end_game()
+
+func _on_coin_body_entered(body: Node3D, coin: Area3D):
+	if body == player and game_running and is_instance_valid(coin):
+		coins += 1
+		spawned_items.erase(coin)
+		coin.queue_free()
+		_update_hud()
+
+func _on_player_crashed():
+	if game_running:
+		_end_game()
+
+func _end_game():
+	game_running = false
+	player.set_running(false)
+	if score > best_score:
+		best_score = score
+		_save_best_score()
+	_show_overlay("GAME OVER", "Score: %d     Coins: %d\nBest score: %d" % [score, coins, best_score], "PLAY AGAIN")
+
+func _start_game():
+	_reset_world()
+	game_running = true
+	paused = false
+	player.reset_runner()
+	player.set_running(true)
+	overlay.hide()
+	pause_button.show()
+	_update_hud()
+
+func _pause_game():
+	if not game_running:
+		return
+	game_running = false
+	paused = true
+	player.set_running(false)
+	_show_overlay("PAUSED", "Take a break. Your run is waiting.", "RESUME")
+	pause_button.hide()
+
+func _resume_game():
+	paused = false
+	game_running = true
+	player.set_running(true)
+	overlay.hide()
+	pause_button.show()
+
+func _on_overlay_button_pressed():
+	if paused:
+		_resume_game()
+	else:
+		_start_game()
+
+func _reset_world():
+	for item in spawned_items:
+		if is_instance_valid(item):
+			item.queue_free()
+	spawned_items.clear()
+	for index in range(track_segments.size()):
+		track_segments[index].position.z = -SEGMENT_LENGTH * (float(index) + 0.5)
+	farthest_track_z = -SEGMENT_LENGTH * SEGMENT_COUNT
+	next_spawn_z = -25.0
+	score = 0
+	coins = 0
+
+func _build_interface():
+	var layer = CanvasLayer.new()
+	add_child(layer)
+	var ui = Control.new()
+	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(ui)
+
+	score_label = Label.new()
+	score_label.position = Vector2(24.0, 22.0)
+	score_label.size = Vector2(260.0, 55.0)
+	score_label.add_theme_font_size_override("font_size", 30)
+	score_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+	ui.add_child(score_label)
+
+	coin_label = Label.new()
+	coin_label.position = Vector2(450.0, 22.0)
+	coin_label.size = Vector2(160.0, 55.0)
+	coin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	coin_label.add_theme_font_size_override("font_size", 28)
+	coin_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.12))
+	ui.add_child(coin_label)
+
+	pause_button = Button.new()
+	pause_button.text = "PAUSE"
+	pause_button.position = Vector2(285.0, 25.0)
+	pause_button.size = Vector2(140.0, 54.0)
+	pause_button.add_theme_font_size_override("font_size", 22)
+	pause_button.pressed.connect(_pause_game)
+	ui.add_child(pause_button)
+	pause_button.hide()
+
+	overlay = Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(overlay)
+	var shade = ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.025, 0.04, 0.09, 0.88)
+	overlay.add_child(shade)
+
+	overlay_title = Label.new()
+	overlay_title.position = Vector2(30.0, 350.0)
+	overlay_title.size = Vector2(660.0, 90.0)
+	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_title.add_theme_font_size_override("font_size", 48)
+	overlay_title.add_theme_color_override("font_color", Color(1.0, 0.78, 0.16))
+	overlay.add_child(overlay_title)
+
+	overlay_message = Label.new()
+	overlay_message.position = Vector2(65.0, 455.0)
+	overlay_message.size = Vector2(590.0, 190.0)
+	overlay_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	overlay_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	overlay_message.add_theme_font_size_override("font_size", 25)
+	overlay_message.add_theme_color_override("font_color", Color(0.9, 0.93, 1.0))
+	overlay.add_child(overlay_message)
+
+	overlay_button = Button.new()
+	overlay_button.position = Vector2(185.0, 700.0)
+	overlay_button.size = Vector2(350.0, 90.0)
+	overlay_button.add_theme_font_size_override("font_size", 30)
+	overlay_button.pressed.connect(_on_overlay_button_pressed)
+	overlay.add_child(overlay_button)
+
+func _show_overlay(title_text: String, message_text: String, button_text: String):
+	overlay_title.text = title_text
+	overlay_message.text = message_text
+	overlay_button.text = button_text
+	overlay.show()
+
+func _update_hud():
+	if score_label:
+		score_label.text = "SCORE  %d" % score
+	if coin_label:
+		coin_label.text = "COINS  %d" % coins
+
+func _load_best_score():
+	var save = ConfigFile.new()
+	if save.load("user://rail_rush_save.cfg") == OK:
+		best_score = int(save.get_value("game", "best_score", 0))
+
+func _save_best_score():
+	var save = ConfigFile.new()
+	save.set_value("game", "best_score", best_score)
+	save.save("user://rail_rush_save.cfg")
 
 func _build_environment():
 	var sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-45.0, -30.0, 0.0)
 	sun.light_energy = 1.2
 	add_child(sun)
-
 	var world = WorldEnvironment.new()
 	var environment = Environment.new()
 	environment.background_mode = Environment.BG_COLOR
