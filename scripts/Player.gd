@@ -13,6 +13,7 @@ var target_x = 0.0
 var swipe_start = Vector2.ZERO
 var touch_active = false
 var running = false
+var current_speed = RUN_SPEED
 var crash_sent = false
 var run_time = 0.0
 var left_leg: MeshInstance3D
@@ -31,6 +32,10 @@ func reset_runner():
 	position = Vector3.ZERO
 	run_time = 0.0
 	crash_sent = false
+	current_speed = RUN_SPEED
+
+func set_run_speed(value: float):
+	current_speed = clampf(value, RUN_SPEED, 20.0)
 
 func set_running(value: bool):
 	running = value
@@ -41,13 +46,17 @@ func set_running(value: bool):
 func _physics_process(delta):
 	if not running:
 		return
-	velocity.z = -RUN_SPEED
+	velocity.z = -current_speed
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	elif velocity.y < 0.0:
 		velocity.y = 0.0
 	position.x = move_toward(position.x, target_x, LANE_CHANGE_SPEED * delta)
 	move_and_slide()
+	if global_position.y < -5.0 and not crash_sent:
+		crash_sent = true
+		crashed.emit()
+		set_running(false)
 	if get_slide_collision_count() > 0:
 		for index in range(get_slide_collision_count()):
 			var hit = get_slide_collision(index)
