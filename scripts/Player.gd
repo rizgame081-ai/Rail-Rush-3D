@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+signal crashed
+
 const RUN_SPEED = 10.0
 const LANE_DISTANCE = 2.5
 const LANE_CHANGE_SPEED = 12.0
@@ -10,12 +12,27 @@ var lane = 1
 var target_x = 0.0
 var swipe_start = Vector2.ZERO
 var touch_active = false
+var running = false
+var crash_sent = false
+var run_time = 0.0
+var left_leg: MeshInstance3D
+var right_leg: MeshInstance3D
+var left_arm: MeshInstance3D
+var right_arm: MeshInstance3D
 
 func _ready():
 	_build_player()
 	_build_camera()
 
+func set_running(value: bool):
+	running = value
+	if not running:
+		velocity = Vector3.ZERO
+		position.x = target_x
+
 func _physics_process(delta):
+	if not running:
+		return
 	velocity.z = -RUN_SPEED
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
@@ -23,8 +40,29 @@ func _physics_process(delta):
 		velocity.y = 0.0
 	position.x = move_toward(position.x, target_x, LANE_CHANGE_SPEED * delta)
 	move_and_slide()
+	if get_slide_collision_count() > 0:
+		for index in range(get_slide_collision_count()):
+			var hit = get_slide_collision(index)
+			if hit.get_collider() is StaticBody3D:
+				continue
+
+func _process(delta):
+	if not running:
+		return
+	run_time += delta
+	var swing = sin(run_time * 12.0) * 0.35
+	if left_leg:
+		left_leg.rotation.x = swing
+	if right_leg:
+		right_leg.rotation.x = -swing
+	if left_arm:
+		left_arm.rotation.x = -swing
+	if right_arm:
+		right_arm.rotation.x = swing
 
 func _input(event):
+	if not running:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_LEFT or event.keycode == KEY_A:
 			_change_lane(-1)
@@ -40,19 +78,16 @@ func _input(event):
 			_handle_swipe(event.position)
 			touch_active = false
 
-func _handle_swipe(end_position):
+func _handle_swipe(end_position: Vector2):
 	var difference = end_position - swipe_start
 	if difference.length() < 35.0:
 		return
 	if abs(difference.x) > abs(difference.y):
-		if difference.x < 0.0:
-			_change_lane(-1)
-		else:
-			_change_lane(1)
+		_change_lane(-1 if difference.x < 0.0 else 1)
 	elif difference.y < 0.0:
 		_jump()
 
-func _change_lane(direction):
+func _change_lane(direction: int):
 	lane = clampi(lane + direction, 0, 2)
 	target_x = (lane - 1) * LANE_DISTANCE
 
@@ -100,6 +135,10 @@ func _build_player():
 		arm.position = Vector3(side * 0.43, 1.1, 0.0)
 		arm.material_override = blue
 		add_child(arm)
+		if side == -1:
+			left_arm = arm
+		else:
+			right_arm = arm
 
 	var leg_mesh = CapsuleMesh.new()
 	leg_mesh.radius = 0.15
@@ -112,11 +151,15 @@ func _build_player():
 		leg.position = Vector3(side * 0.18, 0.4, 0.0)
 		leg.material_override = pants
 		add_child(leg)
+		if side == -1:
+			left_leg = leg
+		else:
+			right_leg = leg
 
 func _build_camera():
 	var camera = Camera3D.new()
 	camera.position = Vector3(0.0, 6.0, 11.0)
 	camera.rotation_degrees = Vector3(-25.0, 0.0, 0.0)
 	camera.current = true
-	camera.far = 150.0
+	camera.far = 180.0
 	add_child(camera)
