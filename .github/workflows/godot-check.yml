@@ -6,15 +6,16 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3
     steps:
       - name: Check out project
         uses: actions/checkout@v4
       - name: Import and validate project
-        run: godot --headless --path . --editor --quit
+        run: docker run --rm -v "$PWD:/project" -w /project barichello/godot-ci:4.3 godot --headless --path . --editor --quit
       - name: Run main scene briefly
-        run: godot --headless --path . --quit-after 5
+        run: docker run --rm -v "$PWD:/project" -w /project barichello/godot-ci:4.3 godot --headless --path . --quit-after 5
