@@ -4,6 +4,8 @@ var run_time = 0.0
 var leg_nodes: Array[MeshInstance3D] = []
 var arm_nodes: Array[MeshInstance3D] = []
 var jaw: MeshInstance3D
+var attack_active = false
+var attack_time = 0.0
 
 func _ready():
 	_build_beast()
@@ -17,6 +19,10 @@ func _process(delta):
 		arm_nodes[index].rotation.x = -swing if index % 2 == 0 else swing
 	if jaw:
 		jaw.position.y = 1.18 + sin(run_time * 5.0) * 0.035
+	if attack_active:
+		attack_time += delta
+		if attack_time > 1.1:
+			attack_active = false
 
 func _material(color: Color, metallic := 0.0, emission := Color.BLACK) -> StandardMaterial3D:
 	var material = StandardMaterial3D.new()
@@ -109,3 +115,17 @@ func _build_beast():
 	glow.light_energy = 1.4
 	glow.omni_range = 4.5
 	add_child(glow)
+
+
+func play_attack(player_position: Vector3):
+	visible = true
+	attack_active = true
+	attack_time = 0.0
+	var attack_tween = create_tween()
+	attack_tween.set_parallel(true)
+	attack_tween.tween_property(self, "position", player_position + Vector3(0.0, 0.0, 1.0), 0.78).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	if arm_nodes.size() >= 2:
+		attack_tween.tween_property(arm_nodes[0], "rotation", Vector3(-1.65, 0.0, 0.42), 0.24)
+		attack_tween.tween_property(arm_nodes[1], "rotation", Vector3(-1.65, 0.0, -0.42), 0.24)
+	if jaw:
+		attack_tween.tween_property(jaw, "scale", Vector3(1.0, 1.65, 1.0), 0.25)
