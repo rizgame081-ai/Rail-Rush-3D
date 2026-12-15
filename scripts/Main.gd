@@ -96,8 +96,8 @@ func _create_track_segment() -> Node3D:
 	ground.mesh = ground_mesh
 	ground.position.y = -0.25
 	var ground_material = StandardMaterial3D.new()
-	ground_material.albedo_color = Color(0.16, 0.18, 0.22)
-	ground_material.roughness = 0.9
+	ground_material.albedo_color = Color(0.34, 0.55, 0.22)
+	ground_material.roughness = 1.0
 	ground.material_override = ground_material
 	segment.add_child(ground)
 
@@ -111,30 +111,51 @@ func _create_track_segment() -> Node3D:
 	segment.add_child(floor_body)
 
 	var rail_material = StandardMaterial3D.new()
-	rail_material.albedo_color = Color(0.72, 0.76, 0.82)
+	rail_material.albedo_color = Color(0.72, 0.80, 0.88)
+	rail_material.metallic = 0.72
+	rail_material.roughness = 0.24
 	var sleeper_material = StandardMaterial3D.new()
-	sleeper_material.albedo_color = Color(0.38, 0.22, 0.12)
+	sleeper_material.albedo_color = Color(0.34, 0.19, 0.105)
+	sleeper_material.roughness = 0.94
+	var ballast_material = StandardMaterial3D.new()
+	ballast_material.albedo_color = Color(0.48, 0.43, 0.34)
 	for lane_index in range(3):
 		var lane_x = (lane_index - 1) * LANE_DISTANCE
+		var ballast = MeshInstance3D.new()
+		var ballast_mesh = BoxMesh.new()
+		ballast_mesh.size = Vector3(2.35, 0.12, SEGMENT_LENGTH)
+		ballast.mesh = ballast_mesh
+		ballast.position = Vector3(lane_x, 0.015, 0.0)
+		ballast.material_override = ballast_material
+		segment.add_child(ballast)
 		for side in [-1, 1]:
 			var rail = MeshInstance3D.new()
 			var rail_mesh = BoxMesh.new()
-			rail_mesh.size = Vector3(0.12, 0.12, SEGMENT_LENGTH)
+			rail_mesh.size = Vector3(0.14, 0.19, SEGMENT_LENGTH)
 			rail.mesh = rail_mesh
-			rail.position = Vector3(lane_x + side * 0.55, 0.08, 0.0)
+			rail.position = Vector3(lane_x + side * 0.55, 0.13, 0.0)
 			rail.material_override = rail_material
 			segment.add_child(rail)
-		for sleeper_index in range(24):
+			var rail_base = MeshInstance3D.new()
+			var base_mesh = BoxMesh.new()
+			base_mesh.size = Vector3(0.27, 0.055, SEGMENT_LENGTH)
+			rail_base.mesh = base_mesh
+			rail_base.position = Vector3(lane_x + side * 0.55, 0.035, 0.0)
+			rail_base.material_override = sleeper_material
+			segment.add_child(rail_base)
+		for sleeper_index in range(30):
 			var sleeper = MeshInstance3D.new()
 			var sleeper_mesh = BoxMesh.new()
-			sleeper_mesh.size = Vector3(1.55, 0.10, 0.32)
+			sleeper_mesh.size = Vector3(2.05, 0.13, 0.38)
 			sleeper.mesh = sleeper_mesh
-			sleeper.position = Vector3(lane_x, 0.035, SEGMENT_LENGTH * 0.5 - 2.5 - float(sleeper_index) * 2.5)
+			sleeper.position = Vector3(lane_x, 0.055, SEGMENT_LENGTH * 0.5 - 1.0 - float(sleeper_index) * 2.0)
 			sleeper.material_override = sleeper_material
 			segment.add_child(sleeper)
-	for scenery_z in [-20.0, 0.0, 20.0]:
-		_add_tree(segment, -6.0, scenery_z)
-		_add_tree(segment, 6.0, scenery_z)
+	for scenery_z in [-22.0, 0.0, 22.0]:
+		_add_tree(segment, -8.0, scenery_z)
+		_add_tree(segment, 8.0, scenery_z)
+		_add_village_house(segment, -10.0, scenery_z)
+		_add_village_house(segment, 10.0, scenery_z)
 	return segment
 
 func _add_tree(parent: Node3D, x_position: float, z_position: float):
@@ -161,6 +182,47 @@ func _add_tree(parent: Node3D, x_position: float, z_position: float):
 	leaves_material.roughness = 1.0
 	leaves.material_override = leaves_material
 	parent.add_child(leaves)
+
+ 
+func _add_village_house(parent: Node3D, x_position: float, z_position: float):
+	var wall_material = StandardMaterial3D.new()
+	wall_material.albedo_color = Color(0.82, 0.67, 0.47)
+	var roof_material = StandardMaterial3D.new()
+	roof_material.albedo_color = Color(0.34, 0.16, 0.12)
+	var trim_material = StandardMaterial3D.new()
+	trim_material.albedo_color = Color(0.22, 0.13, 0.09)
+	var window_material = StandardMaterial3D.new()
+	window_material.albedo_color = Color(0.22, 0.62, 0.78)
+	window_material.metallic = 0.18
+	var walls = MeshInstance3D.new()
+	var wall_mesh = BoxMesh.new()
+	wall_mesh.size = Vector3(3.4, 3.0, 3.0)
+	walls.mesh = wall_mesh
+	walls.position = Vector3(x_position, 1.5, z_position)
+	walls.material_override = wall_material
+	parent.add_child(walls)
+	var roof = MeshInstance3D.new()
+	var roof_mesh = PrismMesh.new()
+	roof_mesh.size = Vector3(3.9, 1.35, 3.5)
+	roof.mesh = roof_mesh
+	roof.position = Vector3(x_position, 3.55, z_position)
+	roof.material_override = roof_material
+	parent.add_child(roof)
+	for side in [-1.0, 1.0]:
+		var window = MeshInstance3D.new()
+		var window_mesh = BoxMesh.new()
+		window_mesh.size = Vector3(0.72, 0.92, 0.08)
+		window.mesh = window_mesh
+		window.position = Vector3(x_position + side * 0.92, 1.85, z_position - 1.55)
+		window.material_override = window_material
+		parent.add_child(window)
+		var frame = MeshInstance3D.new()
+		var frame_mesh = BoxMesh.new()
+		frame_mesh.size = Vector3(0.88, 1.08, 0.11)
+		frame.mesh = frame_mesh
+		frame.position = window.position + Vector3(0.0, 0.0, 0.045)
+		frame.material_override = trim_material
+		parent.add_child(frame)
 
 func _recycle_track():
 	for segment in track_segments:
