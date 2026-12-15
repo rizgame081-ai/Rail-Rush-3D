@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 signal crashed
+signal jumped
 
 const RUN_SPEED = 10.0
 const LANE_DISTANCE = 2.5
@@ -106,6 +107,7 @@ func _change_lane(direction: int):
 func _jump():
 	if is_on_floor():
 		velocity.y = JUMP_FORCE
+		jumped.emit()
 
 func _build_player():
 	var collision = CollisionShape3D.new()
