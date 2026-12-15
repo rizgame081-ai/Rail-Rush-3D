@@ -92,7 +92,7 @@ func _create_track_segment() -> Node3D:
 	var segment = Node3D.new()
 	var ground = MeshInstance3D.new()
 	var ground_mesh = BoxMesh.new()
-	ground_mesh.size = Vector3(TRACK_WIDTH, 0.5, SEGMENT_LENGTH)
+	ground_mesh.size = Vector3(26.0, 0.5, SEGMENT_LENGTH)
 	ground.mesh = ground_mesh
 	ground.position.y = -0.25
 	var ground_material = StandardMaterial3D.new()
@@ -104,7 +104,7 @@ func _create_track_segment() -> Node3D:
 	var floor_body = StaticBody3D.new()
 	var floor_collision = CollisionShape3D.new()
 	var floor_shape = BoxShape3D.new()
-	floor_shape.size = Vector3(TRACK_WIDTH, 0.2, SEGMENT_LENGTH)
+	floor_shape.size = Vector3(26.0, 0.2, SEGMENT_LENGTH)
 	floor_collision.shape = floor_shape
 	floor_collision.position.y = -0.1
 	floor_body.add_child(floor_collision)
@@ -156,6 +156,8 @@ func _create_track_segment() -> Node3D:
 		_add_tree(segment, 8.0, scenery_z)
 		_add_village_house(segment, -10.0, scenery_z)
 		_add_village_house(segment, 10.0, scenery_z)
+	_add_train(segment, -5.4, -15.0, Color(0.08, 0.30, 0.20))
+	_add_train(segment, 5.4, 15.0, Color(0.58, 0.12, 0.075))
 	return segment
 
 func _add_tree(parent: Node3D, x_position: float, z_position: float):
@@ -216,13 +218,96 @@ func _add_village_house(parent: Node3D, x_position: float, z_position: float):
 		window.position = Vector3(x_position + side * 0.92, 1.85, z_position - 1.55)
 		window.material_override = window_material
 		parent.add_child(window)
-		var frame = MeshInstance3D.new()
-		var frame_mesh = BoxMesh.new()
-		frame_mesh.size = Vector3(0.88, 1.08, 0.11)
-		frame.mesh = frame_mesh
-		frame.position = window.position + Vector3(0.0, 0.0, 0.045)
-		frame.material_override = trim_material
-		parent.add_child(frame)
+		for bar_data in [
+			[Vector3(0.88, 0.09, 0.12), Vector3(0.0, 0.50, 0.06)],
+			[Vector3(0.88, 0.09, 0.12), Vector3(0.0, -0.50, 0.06)],
+			[Vector3(0.09, 1.0, 0.12), Vector3(-0.40, 0.0, 0.06)],
+			[Vector3(0.09, 1.0, 0.12), Vector3(0.40, 0.0, 0.06)]
+		]:
+			var frame = MeshInstance3D.new()
+			var frame_mesh = BoxMesh.new()
+			frame_mesh.size = bar_data[0]
+			frame.mesh = frame_mesh
+			frame.position = window.position + bar_data[1]
+			frame.material_override = trim_material
+			parent.add_child(frame)
+
+ 
+func _add_train(parent: Node3D, x_position: float, z_position: float, train_color: Color):
+	var body_material = StandardMaterial3D.new()
+	body_material.albedo_color = train_color
+	body_material.metallic = 0.22
+	body_material.roughness = 0.38
+	var dark_material = StandardMaterial3D.new()
+	dark_material.albedo_color = Color(0.12, 0.14, 0.16)
+	var glass_material = StandardMaterial3D.new()
+	glass_material.albedo_color = Color(0.18, 0.55, 0.72)
+	glass_material.metallic = 0.25
+	var metal_material = StandardMaterial3D.new()
+	metal_material.albedo_color = Color(0.72, 0.76, 0.78)
+	metal_material.metallic = 0.7
+	var engine = Node3D.new()
+	engine.position = Vector3(x_position, 0.0, z_position)
+	parent.add_child(engine)
+	var chassis = MeshInstance3D.new()
+	var chassis_mesh = BoxMesh.new()
+	chassis_mesh.size = Vector3(2.15, 0.62, 5.2)
+	chassis.mesh = chassis_mesh
+	chassis.position.y = 0.85
+	chassis.material_override = dark_material
+	engine.add_child(chassis)
+	var boiler = MeshInstance3D.new()
+	var boiler_mesh = CylinderMesh.new()
+	boiler_mesh.top_radius = 0.68
+	boiler_mesh.bottom_radius = 0.78
+	boiler_mesh.height = 2.1
+	boiler.mesh = boiler_mesh
+	boiler.rotation_degrees.x = 90.0
+	boiler.position = Vector3(0.0, 1.55, -0.65)
+	boiler.material_override = body_material
+	engine.add_child(boiler)
+	var cabin = MeshInstance3D.new()
+	var cabin_mesh = BoxMesh.new()
+	cabin_mesh.size = Vector3(1.85, 1.75, 1.55)
+	cabin.mesh = cabin_mesh
+	cabin.position = Vector3(0.0, 1.75, 1.55)
+	cabin.material_override = body_material
+	engine.add_child(cabin)
+	for side in [-1.0, 1.0]:
+		var window = MeshInstance3D.new()
+		var window_mesh = BoxMesh.new()
+		window_mesh.size = Vector3(0.06, 0.72, 0.78)
+		window.mesh = window_mesh
+		window.position = Vector3(side * 0.94, 1.95, 1.55)
+		window.material_override = glass_material
+		engine.add_child(window)
+		for wheel_z in [-1.55, 0.0, 1.55]:
+			var wheel = MeshInstance3D.new()
+			var wheel_mesh = CylinderMesh.new()
+			wheel_mesh.top_radius = 0.43
+			wheel_mesh.bottom_radius = 0.43
+			wheel_mesh.height = 0.22
+			wheel.mesh = wheel_mesh
+			wheel.rotation_degrees.z = 90.0
+			wheel.position = Vector3(side * 1.03, 0.48, wheel_z)
+			wheel.material_override = dark_material
+			engine.add_child(wheel)
+	var chimney = MeshInstance3D.new()
+	var chimney_mesh = CylinderMesh.new()
+	chimney_mesh.top_radius = 0.22
+	chimney_mesh.bottom_radius = 0.32
+	chimney_mesh.height = 0.75
+	chimney.mesh = chimney_mesh
+	chimney.position = Vector3(0.0, 2.45, -1.25)
+	chimney.material_override = dark_material
+	engine.add_child(chimney)
+	var headlight = MeshInstance3D.new()
+	var light_mesh = SphereMesh.new()
+	light_mesh.radius = 0.20
+	headlight.mesh = light_mesh
+	headlight.position = Vector3(0.0, 1.5, -1.75)
+	headlight.material_override = metal_material
+	engine.add_child(headlight)
 
 func _recycle_track():
 	for segment in track_segments:
