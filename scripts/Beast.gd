@@ -129,3 +129,10 @@ func play_attack(player_position: Vector3):
 		attack_tween.tween_property(arm_nodes[1], "rotation", Vector3(-1.65, 0.0, -0.42), 0.24)
 	if jaw:
 		attack_tween.tween_property(jaw, "scale", Vector3(1.0, 1.65, 1.0), 0.25)
+	var recovery = create_tween()
+	recovery.tween_interval(0.82)
+	if arm_nodes.size() >= 2:
+		recovery.tween_property(arm_nodes[0], "rotation", Vector3.ZERO, 0.28)
+		recovery.parallel().tween_property(arm_nodes[1], "rotation", Vector3.ZERO, 0.28)
+	if jaw:
+		recovery.parallel().tween_property(jaw, "scale", Vector3.ONE, 0.28)
