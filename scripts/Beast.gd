@@ -65,19 +65,19 @@ func _build_beast():
 		eye.radius = 0.105
 		eye.height = 0.18
 		_part(eye, Vector3(side * 0.23, 2.48, -0.79), eye_material)
-		var horn = ConeMesh.new()
+		var horn = CylinderMesh.new()
 		horn.bottom_radius = 0.16
 		horn.top_radius = 0.015
 		horn.height = 0.72
 		var horn_node = _part(horn, Vector3(side * 0.31, 2.95, -0.32), horn_material)
 		horn_node.rotation.z = side * -0.38
-		var ear = ConeMesh.new()
+		var ear = CylinderMesh.new()
 		ear.bottom_radius = 0.18
-		tear.top_radius = 0.02
-		tear.height = 0.42
+		ear.top_radius = 0.02
+		ear.height = 0.42
 		var ear_node = _part(ear, Vector3(side * 0.48, 2.72, -0.22), hide_material)
 		ear_node.rotation.z = side * -1.0
-		var fang = ConeMesh.new()
+		var fang = CylinderMesh.new()
 		fang.bottom_radius = 0.075
 		fang.top_radius = 0.0
 		fang.height = 0.28
@@ -94,7 +94,7 @@ func _build_beast():
 		foot.size = Vector3(0.48, 0.2, 0.62)
 		_part(foot, Vector3(side * 0.34, 0.12, -0.1), hide_material)
 	for spine_index in range(5):
-		var spine = ConeMesh.new()
+		var spine = CylinderMesh.new()
 		spine.bottom_radius = 0.17
 		spine.top_radius = 0.0
 		spine.height = 0.52
