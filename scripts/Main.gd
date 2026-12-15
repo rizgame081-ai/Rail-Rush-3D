@@ -1,7 +1,7 @@
 extends Node3D
 
 const PLAYER_SCENE = preload("res://scenes/Player.tscn")
-const TRACK_WIDTH = 9.0
+const TRACK_WIDTH = 13.0
 const SEGMENT_LENGTH = 60.0
 const SEGMENT_COUNT = 6
 const LANE_DISTANCE = 2.5
@@ -40,6 +40,7 @@ func _process(_delta):
 	if player == null:
 		return
 	_recycle_track()
+	_cleanup_spawned_items()
 	if game_running:
 		_spawn_ahead()
 		score = int(maxf(0.0, -player.position.z) * 2.0)
@@ -134,6 +135,14 @@ func _recycle_track():
 		if player.position.z < segment.position.z - SEGMENT_LENGTH * 0.5 - 5.0:
 			segment.position.z = farthest_track_z - SEGMENT_LENGTH * 0.5
 			farthest_track_z -= SEGMENT_LENGTH
+
+func _cleanup_spawned_items():
+	for item in spawned_items.duplicate():
+		if not is_instance_valid(item):
+			spawned_items.erase(item)
+		elif item.position.z > player.position.z + 25.0:
+			spawned_items.erase(item)
+			item.queue_free()
 
 func _spawn_ahead():
 	while next_spawn_z > player.position.z - 110.0:
