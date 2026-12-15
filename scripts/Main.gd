@@ -422,6 +422,7 @@ func _build_interface():
 	pause_button.position = Vector2((screen_size.x - 140.0) * 0.5, 25.0)
 	pause_button.size = Vector2(140.0, 54.0)
 	pause_button.add_theme_font_size_override("font_size", 22)
+	_style_game_button(pause_button, Color(0.08, 0.20, 0.31), Color(0.12, 0.34, 0.47))
 	pause_button.pressed.connect(_pause_game)
 	ui.add_child(pause_button)
 	pause_button.hide()
@@ -431,9 +432,15 @@ func _build_interface():
 	ui.add_child(overlay)
 	var shade = ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.025, 0.04, 0.09, 0.88)
+	shade.color = Color(0.015, 0.055, 0.105, 0.90)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(shade)
+	var accent_line = ColorRect.new()
+	accent_line.position = Vector2(55.0, screen_size.y * 0.265)
+	accent_line.size = Vector2(screen_size.x - 110.0, 5.0)
+	accent_line.color = Color(1.0, 0.72, 0.16)
+	accent_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(accent_line)
 
 	overlay_title = Label.new()
 	overlay_title.position = Vector2(30.0, screen_size.y * 0.28)
@@ -442,6 +449,9 @@ func _build_interface():
 	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	overlay_title.add_theme_font_size_override("font_size", 48)
 	overlay_title.add_theme_color_override("font_color", Color(1.0, 0.78, 0.16))
+	overlay_title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.8))
+	overlay_title.add_theme_constant_override("shadow_offset_x", 2)
+	overlay_title.add_theme_constant_override("shadow_offset_y", 3)
 	overlay.add_child(overlay_title)
 
 	overlay_message = Label.new()
@@ -459,8 +469,29 @@ func _build_interface():
 	overlay_button.position = Vector2((screen_size.x - 350.0) * 0.5, screen_size.y * 0.62)
 	overlay_button.size = Vector2(350.0, 90.0)
 	overlay_button.add_theme_font_size_override("font_size", 30)
+	_style_game_button(overlay_button, Color(0.88, 0.35, 0.055), Color(1.0, 0.55, 0.08))
 	overlay_button.pressed.connect(_on_overlay_button_pressed)
 	overlay.add_child(overlay_button)
+
+
+func _style_game_button(button: Button, base_color: Color, hover_color: Color):
+	var normal = StyleBoxFlat.new()
+	normal.bg_color = base_color
+	normal.corner_radius_top_left = 18
+	normal.corner_radius_top_right = 18
+	normal.corner_radius_bottom_left = 18
+	normal.corner_radius_bottom_right = 18
+	normal.border_width_bottom = 4
+	normal.border_color = Color(0.12, 0.10, 0.08, 0.75)
+	var hover = normal.duplicate() as StyleBoxFlat
+	hover.bg_color = hover_color
+	var pressed = normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = base_color.darkened(0.22)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_color_override("font_color", Color(1.0, 0.97, 0.86))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
 
 func _show_overlay(title_text: String, message_text: String, button_text: String):
 	overlay_title.text = title_text
