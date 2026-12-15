@@ -118,54 +118,117 @@ func _build_player():
 	collision.position.y = 0.95
 	add_child(collision)
 
-	var blue = StandardMaterial3D.new()
-	blue.albedo_color = Color(0.05, 0.3, 0.95)
-	var body = MeshInstance3D.new()
-	var body_mesh = CapsuleMesh.new()
-	body_mesh.radius = 0.35
-	body_mesh.height = 1.1
-	body.mesh = body_mesh
-	body.position.y = 1.1
-	body.material_override = blue
-	add_child(body)
+	var hoodie = StandardMaterial3D.new()
+	hoodie.albedo_color = Color(0.82, 0.055, 0.035)
+	hoodie.roughness = 0.82
+	var hoodie_dark = StandardMaterial3D.new()
+	hoodie_dark.albedo_color = Color(0.48, 0.025, 0.018)
+	var skin = StandardMaterial3D.new()
+	skin.albedo_color = Color(0.72, 0.39, 0.25)
+	skin.roughness = 0.9
+	var pants = StandardMaterial3D.new()
+	pants.albedo_color = Color(0.055, 0.085, 0.19)
+	var shoe_material = StandardMaterial3D.new()
+	shoe_material.albedo_color = Color(0.78, 0.055, 0.035)
+	var white = StandardMaterial3D.new()
+	white.albedo_color = Color(0.93, 0.89, 0.78)
+	var hair = StandardMaterial3D.new()
+	hair.albedo_color = Color(0.10, 0.065, 0.045)
+	var eye_material = StandardMaterial3D.new()
+	eye_material.albedo_color = Color(0.045, 0.025, 0.02)
+
+	var torso = MeshInstance3D.new()
+	var torso_mesh = CapsuleMesh.new()
+	torso_mesh.radius = 0.37
+	torso_mesh.height = 1.12
+	torso.mesh = torso_mesh
+	torso.position = Vector3(0.0, 1.12, 0.0)
+	torso.material_override = hoodie
+	add_child(torso)
+
+	var hood = MeshInstance3D.new()
+	var hood_mesh = SphereMesh.new()
+	hood_mesh.radius = 0.34
+	hood_mesh.height = 0.42
+	hood.mesh = hood_mesh
+	hood.position = Vector3(0.0, 1.45, 0.22)
+	hood.material_override = hoodie_dark
+	add_child(hood)
+
+	var pocket = MeshInstance3D.new()
+	var pocket_mesh = BoxMesh.new()
+	pocket_mesh.size = Vector3(0.42, 0.20, 0.045)
+	pocket.mesh = pocket_mesh
+	pocket.position = Vector3(0.0, 0.88, -0.335)
+	pocket.material_override = hoodie_dark
+	add_child(pocket)
 
 	var head = MeshInstance3D.new()
 	var head_mesh = SphereMesh.new()
-	head_mesh.radius = 0.3
-	head_mesh.height = 0.6
+	head_mesh.radius = 0.34
+	head_mesh.height = 0.70
 	head.mesh = head_mesh
-	head.position.y = 1.95
-	var skin = StandardMaterial3D.new()
-	skin.albedo_color = Color(0.85, 0.55, 0.35)
+	head.position = Vector3(0.0, 1.98, -0.015)
 	head.material_override = skin
 	add_child(head)
 
+	var fringe = MeshInstance3D.new()
+	var fringe_mesh = SphereMesh.new()
+	fringe_mesh.radius = 0.35
+	fringe_mesh.height = 0.32
+	fringe.mesh = fringe_mesh
+	fringe.position = Vector3(0.0, 2.20, 0.015)
+	fringe.scale = Vector3(1.0, 0.72, 0.85)
+	fringe.material_override = hair
+	add_child(fringe)
+	for side in [-1.0, 1.0]:
+		var eye = MeshInstance3D.new()
+		var eye_mesh = SphereMesh.new()
+		eye_mesh.radius = 0.075
+		eye_mesh.height = 0.10
+		eye.mesh = eye_mesh
+		eye.position = Vector3(side * 0.13, 2.02, -0.315)
+		eye.material_override = eye_material
+		add_child(eye)
+		var shoe = MeshInstance3D.new()
+		var shoe_mesh = BoxMesh.new()
+		shoe_mesh.size = Vector3(0.34, 0.20, 0.48)
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(side * 0.18, 0.13, -0.10)
+		shoe.material_override = shoe_material
+		add_child(shoe)
+		var sole = MeshInstance3D.new()
+		var sole_mesh = BoxMesh.new()
+		sole_mesh.size = Vector3(0.36, 0.055, 0.49)
+		sole.mesh = sole_mesh
+		sole.position = Vector3(side * 0.18, 0.045, -0.10)
+		sole.material_override = white
+		add_child(sole)
+
 	var arm_mesh = CapsuleMesh.new()
-	arm_mesh.radius = 0.12
-	arm_mesh.height = 0.8
-	for side in [-1, 1]:
+	arm_mesh.radius = 0.14
+	arm_mesh.height = 0.78
+	for side in [-1.0, 1.0]:
 		var arm = MeshInstance3D.new()
 		arm.mesh = arm_mesh
-		arm.position = Vector3(side * 0.43, 1.1, 0.0)
-		arm.material_override = blue
+		arm.position = Vector3(side * 0.43, 1.13, 0.0)
+		arm.material_override = hoodie
 		add_child(arm)
-		if side == -1:
+		if side < 0.0:
 			left_arm = arm
 		else:
 			right_arm = arm
 
 	var leg_mesh = CapsuleMesh.new()
-	leg_mesh.radius = 0.15
-	leg_mesh.height = 0.8
-	var pants = StandardMaterial3D.new()
-	pants.albedo_color = Color(0.12, 0.12, 0.16)
-	for side in [-1, 1]:
+	leg_mesh.radius = 0.16
+	leg_mesh.height = 0.78
+	for side in [-1.0, 1.0]:
 		var leg = MeshInstance3D.new()
 		leg.mesh = leg_mesh
-		leg.position = Vector3(side * 0.18, 0.4, 0.0)
+		leg.position = Vector3(side * 0.18, 0.43, 0.0)
 		leg.material_override = pants
 		add_child(leg)
-		if side == -1:
+		if side < 0.0:
 			left_leg = leg
 		else:
 			right_leg = leg
